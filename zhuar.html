@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>抓捕小三小游戏</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: #222;
+            font-family: "微软雅黑", sans-serif;
+        }
+
+        /* 游戏容器 */
+        .game-container {
+            position: relative;
+            width: 1000px;
+            height: 600px;
+            border: 3px solid #333;
+            background: #7ccd7c; /* 草地背景 */
+            overflow: hidden;
+        }
+
+        /* 游戏提示文字 */
+        .game-info {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            text-shadow: 1px 1px 2px #000;
+            z-index: 100;
+            background: rgba(0,0,0,0.3);
+            padding: 8px 12px;
+            border-radius: 5px;
+        }
+
+        /* 玩家角色 */
+        .player {
+            position: absolute;
+            width: 40px;
+            height: 50px;
+            background: #ff4757;
+            border-radius: 5px;
+            z-index: 10;
+            transition: 0.05s;
+        }
+        .player::after {
+            content: "我";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-weight: bold;
+        }
+
+        /* 小三角色 */
+        .enemy {
+            position: absolute;
+            width: 40px;
+            height: 50px;
+            background: #3742fa;
+            border-radius: 5px;
+            z-index: 10;
+        }
+        .enemy::after {
+            content: "小三";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        /* 场景装饰元素 */
+        .tree {
+            position: absolute;
+            width: 30px;
+            height: 60px;
+            background: #8B4513;
+            z-index: 5;
+        }
+        .tree::before {
+            content: "";
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            background: #228B22;
+            border-radius: 50%;
+            top: -40px;
+            left: -10px;
+        }
+        .stone {
+            position: absolute;
+            width: 40px;
+            height: 30px;
+            background: #a9a9a9;
+            border-radius: 50%;
+            z-index: 5;
+        }
+        .house {
+            position: absolute;
+            width: 100px;
+            height: 80px;
+            background: #cd853f;
+            z-index: 5;
+        }
+        .house::before {
+            content: "";
+            position: absolute;
+            border-left: 50px solid transparent;
+            border-right: 50px solid transparent;
+            border-bottom: 40px solid #8B4513;
+            top: -40px;
+        }
+        .cloud {
+            position: absolute;
+            width: 80px;
+            height: 30px;
+            background: white;
+            border-radius: 50px;
+            z-index: 5;
+        }
+        .sun {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            background: #ffd700;
+            border-radius: 50%;
+            top: 30px;
+            right: 50px;
+            z-index: 5;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <!-- 游戏信息 -->
+        <div class="game-info">
+            WASD移动 | 靠近按J键击打 | 得分：<span id="score">0</span>
+        </div>
+
+        <!-- 玩家 -->
+        <div class="player" id="player"></div>
+
+        <!-- 小三 -->
+        <div class="enemy" id="enemy"></div>
+
+        <!-- 场景装饰 -->
+        <div class="sun"></div>
+        <div class="cloud" style="top:40px;left:100px"></div>
+        <div class="cloud" style="top:60px;left:300px"></div>
+        <div class="house" style="bottom:50px;left:100px"></div>
+        <div class="house" style="bottom:50px;right:150px"></div>
+        <div class="tree" style="top:100px;left:50px"></div>
+        <div class="tree" style="top:150px;left:800px"></div>
+        <div class="tree" style="bottom:80px;left:300px"></div>
+        <div class="tree" style="bottom:120px;right:200px"></div>
+        <div class="stone" style="top:200px;left:200px"></div>
+        <div class="stone" style="top:250px;right:300px"></div>
+        <div class="stone" style="bottom:100px;left:500px"></div>
+    </div>
+
+    <script>
+        // 获取元素
+        const player = document.getElementById('player');
+        const enemy = document.getElementById('enemy');
+        const scoreText = document.getElementById('score');
+
+        // 游戏初始数据
+        let playerX = 450, playerY = 250; // 玩家初始位置
+        let enemyX = 200, enemyY = 150;   // 小三初始位置
+        let score = 0;
+        const speed = 5; // 移动速度
+        const hitDistance = 60; // 可击打距离
+
+        // 初始化位置
+        function updatePosition() {
+            player.style.left = playerX + 'px';
+            player.style.top = playerY + 'px';
+            enemy.style.left = enemyX + 'px';
+            enemy.style.top = enemyY + 'px';
+        }
+
+        // 随机移动小三
+        function moveEnemy() {
+            const dir = Math.random() * 4;
+            if (dir < 1) enemyY -= speed/2;
+            else if (dir < 2) enemyY += speed/2;
+            else if (dir < 3) enemyX -= speed/2;
+            else enemyX += speed/2;
+
+            // 边界限制
+            enemyX = Math.max(0, Math.min(960, enemyX));
+            enemyY = Math.max(0, Math.min(550, enemyY));
+            updatePosition();
+        }
+
+        // 检测是否可以击打
+        function canHit() {
+            const dx = Math.abs(playerX - enemyX);
+            const dy = Math.abs(playerY - enemyY);
+            return Math.sqrt(dx*dx + dy*dy) < hitDistance;
+        }
+
+        // 键盘控制
+        document.addEventListener('keydown', (e) => {
+            // WASD移动
+            switch(e.key.toLowerCase()) {
+                case 'w': playerY -= speed; break;
+                case 's': playerY += speed; break;
+                case 'a': playerX -= speed; break;
+                case 'd': playerX += speed; break;
+                // J键击打
+                case 'j': 
+                    if(canHit()) {
+                        score++;
+                        scoreText.textContent = score;
+                        // 击中后小三瞬移
+                        enemyX = Math.random() * 920;
+                        enemyY = Math.random() * 520;
+                    }
+                    break;
+            }
+
+            // 边界限制（不让人物跑出屏幕）
+            playerX = Math.max(0, Math.min(960, playerX));
+            playerY = Math.max(0, Math.min(550, playerY));
+            updatePosition();
+        });
+
+        // 小三自动移动
+        setInterval(moveEnemy, 300);
+        updatePosition();
+    </script>
+</body>
+</html>
